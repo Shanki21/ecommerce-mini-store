@@ -1,4 +1,6 @@
-import {useState} from "react";import {useQuery,useMutation,useQueryClient} from "@tanstack/react-query";import {useForm} from "react-hook-form";import {z} from "zod";import {zodResolver} from "@hookform/resolvers/zod";import {api,errorMessage} from "../../lib/api";import {money,Failure,Loading,Empty,Field,Photo} from "../../components/ui";import toast from "react-hot-toast";
+import {useState} from "react";import {useQuery,useMutation,useQueryClient} from "@tanstack/react-query";import {useForm} from "react-hook-form";import {z} from "zod";import {zodResolver} from "@hookform/resolvers/zod";import {api,errorMessage} from "../../lib/api";import {Failure,Loading,Empty,Field,Photo} from "../../components/ui";import toast from "react-hot-toast";
+import { money } from "../../lib/money.js";
+
 const schema=z.object({name:z.string().min(2),description:z.string().min(5),price:z.coerce.number().positive(),category:z.string().min(1),stock:z.coerce.number().int().min(0),sku:z.string().min(1)});
 function Products(){
  const qc=useQueryClient(),[page,setPage]=useState(1),[edit,setEdit]=useState(null),[images,setImages]=useState([]),[uploading,setUploading]=useState(false),[search,setSearch]=useState("");

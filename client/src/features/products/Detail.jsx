@@ -8,8 +8,10 @@ import {api,errorMessage} from "../../lib/api";
 import {useAuth} from "../auth/store";
 import {useGuestCart} from "../cart/store";
 import {useServerCart,useCartMutation} from "../cart/hooks";
-import {money,Photo,ProductCard,Loading,Failure,Empty,Field} from "../../components/ui";
+import {Photo,ProductCard,Loading,Failure,Empty,Field} from "../../components/ui";
+import { money } from "../../lib/money.js";
 import toast from "react-hot-toast";
+
 const reviewSchema=z.object({rating:z.coerce.number().int().min(1).max(5),comment:z.string().min(3).max(1000)});
 function Reviews({id}){
  const user=useAuth(s=>s.user),qc=useQueryClient();

@@ -2,8 +2,10 @@ import {Link} from "react-router-dom";
 import {useAuth} from "../auth/store";
 import {useGuestCart} from "./store";
 import {useServerCart,useCartMutation} from "./hooks";
-import {Photo,money,Loading,Failure,Empty} from "../../components/ui";
+import {Photo,Loading,Failure,Empty} from "../../components/ui";
 import toast from "react-hot-toast";
+import { money } from "../../lib/money.js";
+
 export default function Cart(){
  const user=useAuth(s=>s.user),guest=useGuestCart(),query=useServerCart(),mutation=useCartMutation();
  if(user&&query.isPending)return <Loading/>;if(user&&query.isError)return <Failure error={query.error} retry={query.refetch}/>;

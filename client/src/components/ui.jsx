@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { errorMessage } from "../lib/api";
-export const money = cents => new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format((cents || 0)/100);
+import { money } from "../lib/money.js";
+
 export function Loading(){ return <div className="skeleton" role="status" aria-label="Loading"><span/><span/><span/></div>; }
 export function Failure({error, retry}){return <div className="panel" role="alert"><strong>{errorMessage(error)}</strong>{retry && <button onClick={retry}>Try again</button>}</div>}
 export function Empty({text="Nothing here yet."}){ return <div className="panel empty">{text}</div>; }

@@ -6,8 +6,10 @@ import {useNavigate,Link} from "react-router-dom";
 import {useServerCart} from "../cart/hooks";
 import {useAuth} from "../auth/store";
 import {api,errorMessage} from "../../lib/api";
-import {Field,money,Loading,Failure,Empty} from "../../components/ui";
+import {Field,Loading,Failure,Empty} from "../../components/ui";
+import { money } from "../../lib/money.js";
 import toast from "react-hot-toast";
+
 const addressSchema=z.object({line1:z.string().trim().min(5),city:z.string().trim().min(1),state:z.string().trim().min(1),postalCode:z.string().trim().min(2),country:z.string().trim().min(2)});
 export default function Checkout(){
  const [step,setStep]=useState(1),[address,setAddress]=useState(null),[busy,setBusy]=useState(false),[pendingId,setPendingId]=useState(null);
