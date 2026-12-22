@@ -1,12 +1,19 @@
 import * as service from "../services/product.service.js";
+import { cacheAside } from "../services/cache.service.js";
 
 // Controllers translate HTTP requests into service calls.
 export async function categories(req, res) {
-  res.json({ success: true, items: await service.listCategories() });
+  const items = await cacheAside("categories", {}, () =>
+    service.listCategories()
+  );
+  res.json({ success: true, items });
 }
 
 export async function list(req, res) {
-  const result = await service.listProducts(req.validated.query);
+  const query = req.validated.query;
+  const result = await cacheAside("products", query, () =>
+    service.listProducts(query)
+  );
   res.json({ success: true, ...result });
 }
 

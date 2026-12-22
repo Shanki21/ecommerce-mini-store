@@ -7,6 +7,7 @@ const schema = z.object({
   NODE_ENV: z.enum(["development", "production", "test"])
     .default("development"),
   MONGODB_URI: z.string().min(1),
+  REDIS_URL: z.string().url().optional(),
   JWT_SECRET: z.string().min(32),
   CLIENT_ORIGIN: z.string().url().default("http://localhost:5173"),
 

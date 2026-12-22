@@ -9,6 +9,7 @@ permissions:
 
 jobs:
   verify:
+    
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -36,6 +37,8 @@ jobs:
         run: npm run lint --prefix client
 
       - name: Run backend tests
+        env:
+          TEST_REDIS_URL: redis://127.0.0.1:6379/15
         run: npm test --prefix server
 
       - name: Run frontend tests
@@ -43,3 +46,14 @@ jobs:
 
       - name: Build frontend
         run: npm run build --prefix client
+
+    services:
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10

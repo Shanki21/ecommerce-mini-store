@@ -141,3 +141,20 @@ The concurrency test used the entire remaining inventory rather than a single-un
 Current design tradeoffs: one active refresh session per user; revoked refresh tokens cannot mint new access tokens, while already-issued JWTs expire after 15 minutes. Server-side cart optimistic concurrency may return a conflict requiring reload/retry. Admin order/user lists are capped at 200. Seeded products without media show a fallback until images are uploaded. Free hosting may sleep while idle; the scheduler runs on startup and while active, so time-sensitive production scheduling should be moved to an always-on worker/managed scheduler. A cancelled test refund that remains processing needs retry/reconciliation; an always-on production payment reconciliation job and stronger auditing would be next improvements. No unimplemented optional bonuses are claimed.
 
 With more time: automated transaction/concurrency and webhook integration tests, CI pipeline, Redis caching with invalidation, accessibility/performance checks on real devices, idempotent multi-session refresh/reuse detection, robust payment reconciliation and explicit refund workflow.
+
+## Post-submission improvements
+
+The original assessment is preserved at the `assessment-v1` tag.
+
+- Automated tests: Jest and Supertest verify concurrent last-unit checkout, idempotent checkout/cancellation, signed Stripe webhook replay and Redis cache invalidation. React Testing Library verifies cart quantity changes, totals and removal.
+- GitHub Actions runs lint, backend and frontend tests, and the production build.
+- Optional Redis cache for product lists and categories, using a 60-second TTL and generation-based invalidation after product, inventory and rating changes. MongoDB remains authoritative; the application falls back to MongoDB when Redis is unavailable.
+
+### Run tests locally
+
+    npm test --prefix server
+    npm test --prefix client
+
+To run the Redis integration test, start Redis locally and set TEST_REDIS_URL=redis://127.0.0.1:6379/15 before running the backend tests. Redis is optional for normal operation. Set REDIS_URL to enable caching.
+
+Locally verified: 5 backend tests and 3 frontend tests passed. Redis reconnection requires restarting the application if the connection is lost.

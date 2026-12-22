@@ -4,6 +4,7 @@ import Product from "../models/Product.js";
 import AppError from "../utils/AppError.js";
 import { stripe } from "../config/stripe.js";
 import { env } from "../config/env.js";
+import { invalidateCatalog } from "./cache.service.js";
 
 // Stripe may retry the same webhook. Only pending can become paid.
 export async function markPaid(session) {
@@ -114,25 +115,26 @@ export async function startPayment(userId, orderId) {
 
 // Restore stock and cancel the order atomically, exactly once.
 export async function releaseStock(orderId, expectedStatus) {
-    return mongoose.connection.transaction(async session => {
-        const order = await Order.findOneAndUpdate(
-            { _id: orderId, status: expectedStatus },
-            { status: "cancelled" },
-            { new: true, session }
-        );
+  const cancelled = await mongoose.connection.transaction(async session => {
+    const order = await Order.findOneAndUpdate(
+      { _id: orderId, status: expectedStatus },
+      { status: "cancelled" },
+      { returnDocument: "after", session }
+    );
+    if (!order) return null;
 
-        if (!order) return null;
+    for (const item of order.items) {
+      await Product.updateOne(
+        { _id: item.product },
+        { $inc: { stock: item.quantity } },
+        { session }
+      );
+    }
+    return order;
+  });
 
-        for (const item of order.items) {
-            await Product.updateOne(
-                { _id: item.product },
-                { $inc: { stock: item.quantity } },
-                { session }
-            );
-        }
-
-        return order;
-    });
+  if (cancelled) await invalidateCatalog();
+  return cancelled;
 }
 
 export async function cancelOrder(orderId, userId, expiryOnly = false) {

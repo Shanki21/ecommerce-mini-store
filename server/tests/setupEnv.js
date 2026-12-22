@@ -8,3 +8,5 @@ process.env.CLIENT_ORIGIN = "http://localhost:5173";
 process.env.CLOUDINARY_CLOUD_NAME = "";
 process.env.CLOUDINARY_API_KEY = "";
 process.env.CLOUDINARY_API_SECRET = "";
+// Never use the Redis URL from the real server .env during tests.
+process.env.REDIS_URL = process.env.TEST_REDIS_URL || "redis://127.0.0.1:1";

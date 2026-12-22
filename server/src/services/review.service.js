@@ -3,6 +3,8 @@ import Order from "../models/Order.js";
 import Product from "../models/Product.js";
 import Review from "../models/Review.js";
 import AppError from "../utils/AppError.js";
+import { invalidateCatalog } from "./cache.service.js";
+
 // Keep the denormalized rating synchronized in the same transaction.
 async function updateRating(productId,session){
  const [summary]=await Review.aggregate([
@@ -22,6 +24,7 @@ export async function upsert(user,productId,data){
   const eligible=await Order.exists({user,status:"delivered","items.product":productId}).session(session);
   if(!eligible)throw new AppError("Only delivered purchasers may review",403);
   await Review.findOneAndUpdate({user,product:productId},{$set:data},{upsert:true,runValidators:true,session});
+  await invalidateCatalog();
   await updateRating(productId,session);
  });
 }

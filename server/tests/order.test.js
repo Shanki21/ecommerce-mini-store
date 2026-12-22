@@ -11,6 +11,9 @@ import Cart from "../src/models/Cart.js";
 import User from "../src/models/User.js";
 import { stripe } from "../src/config/stripe.js";
 import { env } from "../src/config/env.js";
+import { connectRedis, disconnectRedis, getRedisClient } from "../src/config/redis.js";
+import { invalidateCatalog } from "../src/services/cache.service.js";
+import { createProduct, updateProduct, deleteProduct } from "../src/services/product.service.js";
 
 let replicaSet;
 
@@ -116,6 +119,57 @@ test("only one customer can purchase the last unit", async () => {
         expect(cancelled.body.order.status).toBe("cancelled");
     }
     expect((await Product.findById(product._id)).stock).toBe(1);
+});
+
+const redisTest = process.env.TEST_REDIS_URL ? test : test.skip;
+
+redisTest("caches catalog reads and invalidates after product changes", async () => {
+  await connectRedis();
+  try {
+    expect(getRedisClient()).not.toBeNull();
+    await invalidateCatalog();
+
+    const getProducts = () => request(app)
+      .get("/api/products?search=CacheProbe");
+    const getCategories = () => request(app)
+      .get("/api/products/categories");
+
+    // Cache an empty search result and the current category list.
+    const initial = await getProducts();
+    expect(initial.status).toBe(200);
+    expect(initial.body.items).toHaveLength(0);
+    const before = await getCategories();
+    expect(before.status).toBe(200);
+
+    const category = await Category.create({
+      name: "Cache Test", slug: "cache-test",
+    });
+    const cachedCategories = await getCategories();
+    expect(cachedCategories.body.items).toEqual(before.body.items);
+
+    // Creating a product invalidates both cached endpoints.
+    const product = await createProduct({
+      name: "CacheProbe Product", description: "Test product",
+      price: 1000, stock: 5, category: category._id,
+      sku: "CACHE-PROBE-001", images: [],
+    });
+    const created = await getProducts();
+    expect(created.body.items[0].stock).toBe(5);
+    expect((await getCategories()).body.items.some(c => c.slug === "cache-test")).toBe(true);
+
+    // Write directly to the isolated DB to demonstrate a cache hit.
+    await Product.updateOne({ _id: product._id }, { stock: 4 });
+    expect((await getProducts()).body.items[0].stock).toBe(5);
+
+    // Normal service update invalidates the stale cached result.
+    await updateProduct(product._id, { stock: 3 });
+    expect((await getProducts()).body.items[0].stock).toBe(3);
+
+    await deleteProduct(product._id);
+    expect((await getProducts()).body.items).toHaveLength(0);
+  } finally {
+    await disconnectRedis();
+  }
 });
 
 test("verifies Stripe signatures and processes payment only once", async () => {
