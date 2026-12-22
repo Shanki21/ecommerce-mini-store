@@ -27,10 +27,23 @@ function Layout(){
  const user=useAuth(s=>s.user);
  const guestCount=useGuestCart(s=>s.items.reduce((n,i)=>n+i.quantity,0));
  const qc=useQueryClient(), navigate=useNavigate();
- async function logout(){
-   try{ await api.post("/auth/logout"); useAuth.getState().clear(); qc.removeQueries({predicate:q=>["cart","orders","order","admin","profile"].includes(q.queryKey[0])}); navigate("/"); toast.success("Logged out"); }
-   catch{toast.error("Logout failed; try again");}
- }
+ async function logout() {
+  try {
+    await api.post("/auth/logout");
+
+    // Clear the authenticated user and cached private data.
+    useAuth.getState().clear();
+    qc.removeQueries({
+      predicate: q => ["cart", "orders", "order", "admin", "profile"]
+        .includes(q.queryKey[0])
+    });
+
+    navigate("/login", { replace: true });
+    toast.success("Logged out");
+  } catch {
+    toast.error("Logout failed; try again");
+  }
+}
  return <><header><Link className="logo" to="/">MINI<span>STORE.</span></Link><nav>
  <NavLink to="/products">Shop</NavLink><NavLink to="/cart">Cart{!user && guestCount>0 ? ` (${guestCount})`:""}</NavLink>
  {user ? <><NavLink to="/orders">Orders</NavLink><NavLink to="/profile">Profile</NavLink>{user.role==="admin" && <NavLink to="/admin">Admin</NavLink>}<button className="link" onClick={logout}>Logout</button></> : <NavLink to="/login">Login</NavLink>}
