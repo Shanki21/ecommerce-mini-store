@@ -2,7 +2,9 @@
 
 A MERN assessment project for a small online store with customer and admin roles. The application uses a layered Express REST API backed by MongoDB Atlas and a React client. Stripe runs **in test mode only**.
 
-**Live demo:** _Add the deployed URL here after you verify it._
+**Live demo:** [MiniStore on Render](https://ministore-mridul.onrender.com/)
+
+**Repository:** [Shanki21/ecommerce-mini-store](https://github.com/Shanki21/ecommerce-mini-store)
 
 ## Features
 
@@ -110,20 +112,31 @@ Add an item, checkout with a shipping address, review totals and open the hosted
 npm run build --prefix client
 ```
 Deploy one Node web service using the root build/start commands:
-- Build: `npm ci --prefix server && npm ci --prefix client && npm run build --prefix client`
+- Build: `npm ci --prefix server && npm ci --prefix client --include=dev && npm run build --prefix client`
 - Start: `npm start --prefix server`
 
 On Render or a similar service, set runtime variables in the dashboard, set NODE_ENV=production and CLIENT_ORIGIN to the service's actual HTTPS origin, add its permitted outbound IP ranges in Atlas, and configure a Stripe test webhook to the public `/api/payments/webhook` endpoint. Use the deployed endpoint's signing secret (not the local CLI's). Express serves the built React files and falls back to index.html for client routes; /api routes are handled first. Run the seed script once for the deployed database if the catalog is empty. Verify the deployed health endpoint, login, cart, payment event and admin workflow.
 
 ## Verification and limitations
 
-Complete and edit this section with **your actual final results** before submission. Do not claim unperformed tests:
-- Client production build and gzipped main chunk: ______
-- Product list Lighthouse performance score: ______
-- Local end-to-end register/browse/cart/checkout/admin tests: ______
-- Simultaneous last-unit checkout test: ______
-- Duplicate webhook regression test: ______
-- Deployed URL and payment flow: ______
+Manual verification was performed on the deployed application and local assessment build:
+
+| Check | Result |
+| --- | --- |
+| Production frontend build | Passed locally and on Render; main JS chunk 118.79 KB gzipped |
+| Live health and catalog | HTTP 200; 30 active products and 3 categories at final check |
+| Catalog search and direct client route | Search for mouse returned a matching product; /products returned HTTP 200 |
+| Authentication and session security | Registration, authenticated profile, 15-minute access token flow, refresh rotation, rejection of old refresh token, logout and post-logout refresh rejection verified |
+| Profile and password | Address/name changes persisted; password update revoked refresh, old password rejected, new password accepted |
+| Authorization | Anonymous cart/admin calls rejected; customer admin access returned 403; another customer's order returned 404 |
+| Cart validation and merge | Excess stock rejected (409); unexpected price rejected (400); repeated merge key preserved the quantity |
+| Concurrent checkout | Two test customers each requested the remaining 17 units of Storage Basket concurrently. One received 201, one received 409, and inventory became 0; the idempotent retry returned the same order |
+| Cancellation and inventory | Cancelling the test order twice restored stock to 17 exactly once; test carts were cleared |
+| Stripe test Checkout | Live redirect returned to MiniStore and order detail displayed Paid / Payment confirmed |
+| Cloudinary | Product image URL returned HTTP 200 (image/jpeg) after admin image upload |
+| Product reviews | A non-purchaser review attempt was rejected (403). Public Ball review and aggregate (one review, average 5) verified |
+
+The concurrency test used the entire remaining inventory rather than a single-unit fixture. No real money was charged. Duplicate Stripe webhook replay, full scheduler fault recovery, complete admin CRUD regression, and Lighthouse performance scoring have not been independently verified. The main bundle size is a measured build artifact, not a Lighthouse score.
 
 Current design tradeoffs: one active refresh session per user; revoked refresh tokens cannot mint new access tokens, while already-issued JWTs expire after 15 minutes. Server-side cart optimistic concurrency may return a conflict requiring reload/retry. Admin order/user lists are capped at 200. Seeded products without media show a fallback until images are uploaded. Free hosting may sleep while idle; the scheduler runs on startup and while active, so time-sensitive production scheduling should be moved to an always-on worker/managed scheduler. A cancelled test refund that remains processing needs retry/reconciliation; an always-on production payment reconciliation job and stronger auditing would be next improvements. No unimplemented optional bonuses are claimed.
 
