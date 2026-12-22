@@ -1,122 +1,55 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { lazy, Suspense, useEffect } from "react";
+import { Routes, Route, Link, NavLink, Navigate, Outlet, useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import { useAuth } from "./features/auth/store";
+import { useGuestCart } from "./features/cart/store";
+import { api, refreshSession } from "./lib/api";
+import { Loading } from "./components/ui";
+import toast from "react-hot-toast";
+const Catalog = lazy(()=>import("./features/products/Catalog.jsx"));
+const Detail = lazy(()=>import("./features/products/Detail.jsx"));
+const AuthPage = lazy(()=>import("./features/auth/AuthPage.jsx"));
+const Cart = lazy(()=>import("./features/cart/Cart.jsx"));
+const Checkout = lazy(()=>import("./features/orders/Checkout.jsx"));
+const Orders = lazy(()=>import("./features/orders/Orders.jsx"));
+const Order = lazy(()=>import("./features/orders/Order.jsx"));
+const Admin = lazy(()=>import("./features/admin/Admin.jsx"));
+const Profile = lazy(()=>import("./features/auth/Profile.jsx"));
 
-function App() {
-  const [count, setCount] = useState(0)
-
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+function Guard({admin=false}) {
+ const {ready,user}=useAuth();
+ if(!ready)return <Loading/>;
+ if(!user)return <Navigate to="/login" replace/>;
+ if(admin && user.role!=="admin") return <Navigate to="/" replace/>;
+ return <Outlet/>;
 }
-
-export default App
+function Layout(){
+ const user=useAuth(s=>s.user);
+ const guestCount=useGuestCart(s=>s.items.reduce((n,i)=>n+i.quantity,0));
+ const qc=useQueryClient(), navigate=useNavigate();
+ async function logout(){
+   try{ await api.post("/auth/logout"); useAuth.getState().clear(); qc.removeQueries({predicate:q=>["cart","orders","order","admin","profile"].includes(q.queryKey[0])}); navigate("/"); toast.success("Logged out"); }
+   catch{toast.error("Logout failed; try again");}
+ }
+ return <><header><Link className="logo" to="/">MINI<span>STORE.</span></Link><nav>
+ <NavLink to="/products">Shop</NavLink><NavLink to="/cart">Cart{!user && guestCount>0 ? ` (${guestCount})`:""}</NavLink>
+ {user ? <><NavLink to="/orders">Orders</NavLink><NavLink to="/profile">Profile</NavLink>{user.role==="admin" && <NavLink to="/admin">Admin</NavLink>}<button className="link" onClick={logout}>Logout</button></> : <NavLink to="/login">Login</NavLink>}
+ </nav></header><main><Outlet/></main><footer>MINISTORE • Demo storefront • Stripe test payments only</footer></>;
+}
+export default function App(){
+ const ready=useAuth(s=>s.ready);
+ useEffect(()=>{ refreshSession().catch(()=>{}); },[]);
+ if(!ready)return <Loading/>;
+ return <Suspense fallback={<Loading/>}><Routes>
+ <Route element={<Layout/>}>
+ <Route index element={<Catalog home/>}/>
+ <Route path="products" element={<Catalog/>}/>
+ <Route path="products/:slug" element={<Detail/>}/>
+ <Route path="cart" element={<Cart/>}/>
+ <Route path="login" element={<AuthPage key="login"/>}/>
+ <Route path="register" element={<AuthPage key="register" registerMode/>}/>
+ <Route element={<Guard/>}><Route path="checkout" element={<Checkout/>}/><Route path="orders" element={<Orders/>}/><Route path="orders/:id" element={<Order/>}/><Route path="profile" element={<Profile/>}/></Route>
+ <Route element={<Guard admin/>}><Route path="admin" element={<Admin/>}/></Route>
+ <Route path="*" element={<Navigate to="/" replace/>}/>
+ </Route></Routes></Suspense>;
+}

@@ -1,0 +1,11 @@
+import {useForm} from "react-hook-form";import {z} from "zod";import {zodResolver} from "@hookform/resolvers/zod";import {api,errorMessage} from "../../lib/api";import {useAuth} from "./store";import {Field} from "../../components/ui";import toast from "react-hot-toast";
+const profileSchema=z.object({name:z.string().trim().min(2),line1:z.string().trim().min(5),city:z.string().trim().min(1),state:z.string().trim().min(1),postalCode:z.string().trim().min(2),country:z.string().trim().min(2)});
+const pwSchema=z.object({currentPassword:z.string().min(8),newPassword:z.string().min(8)});
+export default function Profile(){
+ const user=useAuth(s=>s.user);
+ const a=useForm({resolver:zodResolver(profileSchema),defaultValues:{name:user.name,...user.address,country:user.address?.country||"India"}});
+ const p=useForm({resolver:zodResolver(pwSchema)});
+ async function save({name,...address}){try{const {data}=await api.patch("/users/me",{name,address});useAuth.setState({user:data.user});toast.success("Profile updated");}catch(e){toast.error(errorMessage(e));}}
+ async function password(v){try{await api.patch("/users/me/password",v);useAuth.getState().clear();toast.success("Password changed. Log in again.");}catch(e){toast.error(errorMessage(e));}}
+ return <><h1>Profile</h1><div className="detail"><section className="panel"><h2>Contact and address</h2><p>{user.email}</p><form onSubmit={a.handleSubmit(save)}>{[["name","Name"],["line1","Street"],["city","City"],["state","State"],["postalCode","Postal code"],["country","Country"]].map(([n,l])=><Field key={n} label={l} error={a.formState.errors[n]?.message}><input {...a.register(n)}/></Field>)}<button disabled={a.formState.isSubmitting}>Save profile</button></form></section><section className="panel"><h2>Change password</h2><form onSubmit={p.handleSubmit(password)}>{[["currentPassword","Current password"],["newPassword","New password"]].map(([n,l])=><Field key={n} label={l} error={p.formState.errors[n]?.message}><input type="password" {...p.register(n)}/></Field>)}<button disabled={p.formState.isSubmitting}>Change password</button></form></section></div></>;
+}

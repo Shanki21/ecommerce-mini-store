@@ -1,0 +1,14 @@
+import {Router} from "express";
+import {z} from "zod";
+import {validate} from "../middlewares/validate.js";
+import {requireAuth} from "../middlewares/auth.js";
+import AppError from "../utils/AppError.js";
+import * as review from "../controllers/review.controller.js";
+const router=Router();
+const params=z.object({productId:z.string().regex(/^[a-fA-F0-9]{24}$/)}).strict();
+const body=z.object({rating:z.number().int().min(1).max(5),comment:z.string().trim().min(3).max(1000)}).strict();
+const customer=(req,res,next)=>{if(req.user.role!=="customer")throw new AppError("Customer access required",403);next();};
+router.get("/:productId",validate(params,"params"),review.list);
+router.put("/:productId",requireAuth,customer,validate(params,"params"),validate(body),review.upsert);
+router.delete("/:productId",requireAuth,customer,validate(params,"params"),review.remove);
+export default router;
