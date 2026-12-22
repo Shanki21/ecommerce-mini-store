@@ -1,0 +1,16 @@
+import {Router} from "express";
+import {z} from "zod";
+import {requireAuth,requireAdmin} from "../middlewares/auth.js";
+import {validate} from "../middlewares/validate.js";
+import {idSchema} from "../validators/product.validator.js";
+import * as admin from "../controllers/admin.controller.js";
+const router=Router();
+router.use(requireAuth,requireAdmin);
+const date=z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(v=>!Number.isNaN(Date.parse(v)));
+const filter=z.object({status:z.enum(["pending","paid","shipped","delivered","cancelled"]).optional(),from:date.optional(),to:date.optional()}).strict().refine(q=>!q.from||!q.to||q.from<=q.to,"Invalid date range");
+router.get("/dashboard",admin.dashboard);
+router.get("/orders",validate(filter,"query"),admin.orders);
+router.patch("/orders/:id/status",validate(idSchema,"params"),validate(z.object({status:z.enum(["shipped","delivered"])}).strict()),admin.status);
+router.get("/users",admin.users);
+router.patch("/users/:id/deactivate",validate(idSchema,"params"),admin.deactivate);
+export default router;

@@ -1,0 +1,12 @@
+import {Router} from "express";
+import {z} from "zod";
+import {validate} from "../middlewares/validate.js";
+import {requireAuth} from "../middlewares/auth.js";
+import {addressSchema} from "../validators/order.validator.js";
+import * as user from "../controllers/user.controller.js";
+const router=Router();
+const pw=z.string().min(8).refine(v=>Buffer.byteLength(v,"utf8")<=72,"Password too long");
+router.use(requireAuth);
+router.patch("/me",validate(z.object({name:z.string().trim().min(2).max(100),address:addressSchema}).strict()),user.update);
+router.patch("/me/password",validate(z.object({currentPassword:pw,newPassword:pw}).strict()),user.password);
+export default router;
