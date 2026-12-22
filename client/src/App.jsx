@@ -37,9 +37,10 @@ function Layout(){
  </nav></header><main><Outlet/></main><footer>MINISTORE • Demo storefront • Stripe test payments only</footer></>;
 }
 export default function App(){
- const ready=useAuth(s=>s.ready);
- useEffect(()=>{ refreshSession().catch(()=>{}); },[]);
- if(!ready)return <Loading/>;
+  useEffect(() => {
+    // Restore the user's session in parallel with public page rendering.
+    refreshSession().catch(() => {});
+  }, []);
  return <Suspense fallback={<Loading/>}><Routes>
  <Route element={<Layout/>}>
  <Route index element={<Catalog home/>}/>
