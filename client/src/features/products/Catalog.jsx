@@ -4,14 +4,34 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "../../lib/api";
 import { Empty, Failure, Loading, ProductCard } from "../../components/ui";
 export default function Catalog({home=false}){
- const [params,setParams]=useSearchParams();
- const query=params.toString(), [search,setSearch]=useState(params.get("search")||"");
- useEffect(()=>{setSearch(params.get("search")||"");},[params.get("search")]);
- useEffect(()=>{
-  if(search===(params.get("search")||"")) return;
-  const timeout=setTimeout(()=>{setParams(prev=>{const p=new URLSearchParams(prev); search?p.set("search",search):p.delete("search");p.delete("page");return p;},{replace:true});},400);
-  return()=>clearTimeout(timeout);
- },[search,params,setParams]);
+const [params, setParams] = useSearchParams();
+const query = params.toString();
+const urlSearch = params.get("search") || "";
+const [search, setSearch] = useState(urlSearch);
+const [previousUrlSearch, setPreviousUrlSearch] = useState(urlSearch);
+
+// Keep the input synced when the URL changes, including browser navigation.
+if (previousUrlSearch !== urlSearch) {
+  setPreviousUrlSearch(urlSearch);
+  setSearch(urlSearch);
+}
+
+// Wait until the user stops typing for 400 ms.
+useEffect(() => {
+  if (search === urlSearch) return;
+
+  const timeout = setTimeout(() => {
+    setParams(prev => {
+      const next = new URLSearchParams(prev);
+      if (search) next.set("search", search);
+      else next.delete("search");
+      next.delete("page");
+      return next;
+    }, { replace: true });
+  }, 400);
+
+  return () => clearTimeout(timeout);
+}, [search, urlSearch, setParams]);
  const categories=useQuery({queryKey:["categories"],queryFn:()=>api.get("/products/categories").then(r=>r.data.items)});
  const products=useQuery({queryKey:["products",query],queryFn:()=>api.get("/products",{params:Object.fromEntries(params)}).then(r=>r.data)});
  function update(key,value){setParams(prev=>{const p=new URLSearchParams(prev);value?p.set(key,value):p.delete(key);if(key!=="page")p.delete("page");return p;});}

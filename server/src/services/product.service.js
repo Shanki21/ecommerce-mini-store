@@ -1,6 +1,7 @@
 import Product from "../models/Product.js";
 import Category from "../models/Category.js";
 import AppError from "../utils/AppError.js";
+import { invalidateCatalog } from "./cache.service.js";
 
 export const listCategories = () => Category.find().sort({ name: 1 });
 
@@ -81,7 +82,9 @@ export async function createProduct(data) {
 
   if (!slug) throw new AppError("Invalid product name for slug", 400);
 
-  return Product.create({ ...data, slug });
+  const product = await Product.create({ ...data, slug });
+  await invalidateCatalog();
+  return product;
 }
 
 export async function updateProduct(id, data) {
@@ -95,6 +98,7 @@ export async function updateProduct(id, data) {
   );
 
   if (!product) throw new AppError("Product not found", 404);
+  await invalidateCatalog();
   return product;
 }
 
@@ -102,8 +106,11 @@ export async function deleteProduct(id) {
   const product = await Product.findOneAndUpdate(
     { _id: id, isDeleted: false },
     { isDeleted: true },
-    { new: true }
+    { returnDocument: "after" }
   );
 
   if (!product) throw new AppError("Product not found", 404);
+
+  // Invalidate AFTER the soft deletion succeeds.
+  await invalidateCatalog();
 }

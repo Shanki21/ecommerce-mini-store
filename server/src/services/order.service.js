@@ -4,19 +4,20 @@ import Product from "../models/Product.js";
 import Cart from "../models/Cart.js";
 import AppError from "../utils/AppError.js";
 import { shippingFor } from "./cart.service.js";
+import { invalidateCatalog } from "./cache.service.js";
 
 export async function createOrder(userId, { checkoutKey, shippingAddress }) {
   // Ensure collection and unique indexes exist before starting the transaction.
   await Order.init();
 
   try {
-    return await mongoose.connection.transaction(async session => {
-      // Retry protection: return the previous order for the same key.
+    const createdOrder = await mongoose.connection.transaction(async session => {      // Retry protection: return the previous order for the same key.
       const existing = await Order.findOne({
         user: userId, checkoutKey
       }).session(session);
 
       if (existing) return existing;
+
 
       const cart = await Cart.findOne({ user: userId }).session(session);
 
@@ -76,6 +77,8 @@ export async function createOrder(userId, { checkoutKey, shippingAddress }) {
 
       return order;
     });
+    await invalidateCatalog();
+    return createdOrder;
   } catch (error) {
     // Recover safely if two requests used the same checkout key.
     if (error.code === 11000) {

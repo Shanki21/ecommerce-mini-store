@@ -2,8 +2,10 @@ import {useParams,useSearchParams,Link} from "react-router-dom";
 import {useQuery,useMutation,useQueryClient} from "@tanstack/react-query";
 import {api,errorMessage} from "../../lib/api";
 import {useAuth} from "../auth/store";
-import {Failure,Loading,money} from "../../components/ui";
+import {Failure,Loading} from "../../components/ui";
+import { money } from "../../lib/money.js";
 import toast from "react-hot-toast";
+
 export default function Order(){
  const {id}=useParams(),[search]=useSearchParams(),user=useAuth(s=>s.user?.id),qc=useQueryClient();
  const key=["order",user,id],q=useQuery({queryKey:key,queryFn:()=>api.get(`/orders/${id}`).then(r=>r.data.order),refetchInterval:query=>query.state.data?.status==="pending"&&search.get("payment")==="success"?2000:false});

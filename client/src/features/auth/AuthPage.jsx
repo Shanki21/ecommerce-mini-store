@@ -22,7 +22,7 @@ export default function AuthPage({registerMode=false}){
     try{
       const merged=await api.post("/cart/merge",{mergeId:guest.mergeId||crypto.randomUUID(),items:guest.items.map(({productId,quantity})=>({productId,quantity}))});
       guest.clear(); if(merged.data.adjustments?.length) toast("Some quantities adjusted to stock");
-    }catch(e){toast.error("Guest cart could not merge; saved locally");}
+    }catch{toast.error("Guest cart could not merge; saved locally");}
    }
    qc.invalidateQueries({queryKey:["cart"]}); toast.success(registerMode?"Account created":"Welcome back");navigate("/");
   }catch(e){toast.error(errorMessage(e));}
